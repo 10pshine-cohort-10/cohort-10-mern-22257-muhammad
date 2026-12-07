@@ -1,46 +1,18 @@
 import { expect } from 'chai';
-import { NextFunction, Request, Response } from 'express';
-import sinon, { SinonStub } from 'sinon';
+import sinon from 'sinon';
 import { authController } from '../../src/controllers/auth.controller';
 import { authService } from '../../src/services/auth.service';
-import { AuthResult, AuthUser, User, UserResponse } from '../../src/types';
+import { AuthResult, User, UserResponse } from '../../src/types';
 import { AppError } from '../../src/utils/AppError';
-
-interface FakeLog {
-  info: SinonStub<unknown[], void>;
-  warn: SinonStub<unknown[], void>;
-}
-
-interface FakeRequest {
-  body?: unknown;
-  user?: AuthUser;
-  log: FakeLog;
-}
-
-interface FakeResponse<T> {
-  status: SinonStub<[number], FakeResponse<T>>;
-  json: SinonStub<[T], FakeResponse<T>>;
-  end: SinonStub<[], FakeResponse<T>>;
-}
-
-function fakeRequest(fields: Omit<FakeRequest, 'log'> = {}): FakeRequest {
-  return { ...fields, log: { info: sinon.stub<unknown[], void>(), warn: sinon.stub<unknown[], void>() } };
-}
-
-function fakeResponse<T>(): FakeResponse<T> {
-  const res: FakeResponse<T> = {
-    status: sinon.stub<[number], FakeResponse<T>>(),
-    json: sinon.stub<[T], FakeResponse<T>>(),
-    end: sinon.stub<[], FakeResponse<T>>(),
-  };
-  res.status.returns(res);
-  res.json.returns(res);
-  res.end.returns(res);
-  return res;
-}
-
-const asRequest = (req: FakeRequest): Request => req as unknown as Request;
-const asResponse = <T>(res: FakeResponse<T>): Response<T> => res as unknown as Response<T>;
+import {
+  FakeNext,
+  asNext,
+  asRequest,
+  asResponse,
+  fakeNext,
+  fakeRequest,
+  fakeResponse,
+} from '../helpers/fakeExpress';
 
 const user: User = {
   id: '6650f0c2a1b2c3d4e5f60718',
@@ -51,17 +23,17 @@ const user: User = {
 const authResult: AuthResult = { user, token: 'signed.jwt.token' };
 
 describe('authController', () => {
-  let next: SinonStub<[unknown?], void>;
+  let next: FakeNext;
 
   beforeEach(() => {
-    next = sinon.stub<[unknown?], void>();
+    next = fakeNext();
   });
 
   afterEach(() => {
     sinon.restore();
   });
 
-  const nextFn = (): NextFunction => next as unknown as NextFunction;
+  const nextFn = () => asNext(next);
 
   describe('signup', () => {
     it('responds 201 with the user and token', () => {
