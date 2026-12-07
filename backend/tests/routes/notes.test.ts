@@ -79,6 +79,20 @@ describe('/api/notes routes', () => {
       .then(() => request(app).delete(`/api/notes/${noteId}`).set('Authorization', bearer(otherUser)).expect(404));
   });
 
+  it('returns 400, not 500, for an emoji title the database would reject', () => {
+    // 76 emoji are 76 characters but 152 UTF-16 units, over the model's maxlength of 150
+    const create = sinon.stub(noteRepository, 'create');
+
+    return request(app)
+      .post('/api/notes')
+      .set('Authorization', bearer(owner))
+      .send({ title: '\u{1F600}'.repeat(76), content: '' })
+      .expect(400)
+      .expect(() => {
+        expect(create.called).to.equal(false);
+      });
+  });
+
   it('returns 400 when the title is too long', () => {
     return request(app)
       .post('/api/notes')
