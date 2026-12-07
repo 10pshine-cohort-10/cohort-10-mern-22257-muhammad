@@ -2,8 +2,11 @@ import { z } from 'zod';
 import { EMAIL_MAX_LENGTH, NAME_MAX_LENGTH } from '../models/user.model';
 import { fitsMaxLength } from '../utils/validate';
 
-// bcrypt only looks at the first 72 bytes of a password
-const MAX_PASSWORD_LENGTH = 72;
+// bcrypt only looks at the first 72 bytes of a password. The limit is in bytes, not
+// characters: accented letters and emoji take 2 to 4 bytes each, so a 40 character
+// password could still be cut short and match other passwords with the same start.
+const MAX_PASSWORD_BYTES = 72;
+const fitsPasswordBytes = (password: string) => Buffer.byteLength(password, 'utf8') <= MAX_PASSWORD_BYTES;
 
 const email = z
   .string({ error: 'Email is required' })
@@ -22,7 +25,7 @@ export const signupSchema = z.object({
   password: z
     .string({ error: 'Password is required' })
     .min(8, 'Password must be at least 8 characters')
-    .max(MAX_PASSWORD_LENGTH, `Password must be at most ${MAX_PASSWORD_LENGTH} characters`),
+    .refine(fitsPasswordBytes, `Password is too long, use at most ${MAX_PASSWORD_BYTES} characters (fewer with accents or emoji)`),
 });
 
 export const loginSchema = z.object({

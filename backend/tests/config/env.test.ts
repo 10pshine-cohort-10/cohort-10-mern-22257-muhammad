@@ -19,4 +19,9 @@ describe('checkJwtExpiresIn', () => {
   it('rejects a bare number, which jsonwebtoken would read as milliseconds', () => {
     expect(() => checkJwtExpiresIn('3600')).to.throw('JWT_EXPIRES_IN needs a unit, for example "3600s"');
   });
+
+  it('rejects zero and negative durations, which give tokens that are already expired', () => {
+    expect(() => checkJwtExpiresIn('0s')).to.throw('JWT_EXPIRES_IN must be at least one second');
+    expect(() => checkJwtExpiresIn('-1h')).to.throw('JWT_EXPIRES_IN must be at least one second');
+  });
 });

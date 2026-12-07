@@ -1,4 +1,4 @@
-import jwt, { SignOptions } from 'jsonwebtoken';
+import jwt, { JwtPayload, SignOptions } from 'jsonwebtoken';
 
 function required(name: string): string {
   const value = process.env[name];
@@ -22,14 +22,20 @@ if (jwtSecret.length < MIN_JWT_SECRET_LENGTH) {
 // Fail at startup instead of on the first signup or login. Signing a throwaway token tells
 // us whether jsonwebtoken accepts the value. A bare number like "3600" is rejected too:
 // jsonwebtoken reads a numeric string as milliseconds, so the token would last 3.6 seconds.
+// Values like "0s" or "-1h" sign fine but give tokens that are already expired.
 export function checkJwtExpiresIn(value: string): string {
   if (/^\d+$/.test(value.trim())) {
     throw new Error(`JWT_EXPIRES_IN needs a unit, for example "${value.trim()}s" or "1h", got "${value}"`);
   }
+  let token: string;
   try {
-    jwt.sign({}, 'expiry-check', { expiresIn: value as SignOptions['expiresIn'] });
+    token = jwt.sign({}, 'expiry-check', { expiresIn: value as SignOptions['expiresIn'] });
   } catch {
     throw new Error(`JWT_EXPIRES_IN is not a valid duration (try "1d" or "12h"), got "${value}"`);
+  }
+  const { iat, exp } = jwt.decode(token) as JwtPayload;
+  if (iat === undefined || exp === undefined || exp <= iat) {
+    throw new Error(`JWT_EXPIRES_IN must be at least one second, got "${value}"`);
   }
   return value;
 }
