@@ -88,6 +88,20 @@ describe('authService', () => {
       );
     });
 
+    it('still runs a bcrypt comparison for an unknown email, so the timing gives nothing away', () => {
+      sinon.stub(userRepository, 'findByEmailWithPassword').resolves(null);
+      const compare = sinon.spy(bcrypt, 'compare');
+
+      return authService.login({ email: 'nobody@example.com', password: 'whatever' }).then(
+        () => expect.fail('login should have thrown'),
+        () => {
+          expect(compare.calledOnce).to.equal(true);
+          expect(compare.firstCall.args[0]).to.equal('whatever');
+          expect(String(compare.firstCall.args[1])).to.match(/^\$2[aby]\$10\$/);
+        },
+      );
+    });
+
     it('wraps an unexpected error with context', () => {
       const dbError = new Error('connection lost');
       sinon.stub(userRepository, 'findByEmailWithPassword').rejects(dbError);

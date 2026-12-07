@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { userRepository } from '../repositories/user.repository';
 import { LoginInput, SignupInput } from '../schemas/auth.schema';
@@ -6,6 +7,9 @@ import { AppError, addContext } from '../utils/AppError';
 import { signToken } from '../utils/token';
 
 const SALT_ROUNDS = 10;
+// Checked against when the email is unknown, so a failed login takes about the same
+// time whether or not the account exists
+const DUMMY_HASH = bcrypt.hashSync(randomUUID(), SALT_ROUNDS);
 
 export const authService = {
   async signup(input: SignupInput): Promise<AuthResult> {
@@ -21,8 +25,9 @@ export const authService = {
   async login(input: LoginInput): Promise<AuthResult> {
     try {
       const found = await userRepository.findByEmailWithPassword(input.email);
-      // Same message for an unknown email and a wrong password, so the response doesn't reveal which emails exist
-      const passwordMatches = found ? await bcrypt.compare(input.password, found.passwordHash) : false;
+      // Same message, and the same bcrypt work, for an unknown email and a wrong password,
+      // so neither the response nor its timing reveals which emails exist
+      const passwordMatches = await bcrypt.compare(input.password, found?.passwordHash ?? DUMMY_HASH);
       if (!found || !passwordMatches) {
         throw new AppError('Invalid email or password', 401);
       }

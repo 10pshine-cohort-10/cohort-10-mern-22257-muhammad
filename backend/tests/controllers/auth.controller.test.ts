@@ -94,6 +94,15 @@ describe('authController', () => {
       });
     });
 
+    it('rejects a name that fits as characters but is over the limit the database uses', () => {
+      // 51 emoji are 51 characters but 102 UTF-16 units, over the model's maxlength of 100
+      const req = fakeRequest({ body: { name: '\u{1F600}'.repeat(51), email: 'sara@example.com', password: 'long-enough' } });
+
+      return authController.signup(asRequest(req), asResponse(fakeResponse<AuthResult>()), nextFn()).then(() => {
+        expect((next.firstCall.args[0] as AppError).message).to.equal('Name is too long');
+      });
+    });
+
     it('rejects a password shorter than 8 characters', () => {
       const req = fakeRequest({ body: { name: 'Sara', email: 'sara@example.com', password: 'short' } });
 

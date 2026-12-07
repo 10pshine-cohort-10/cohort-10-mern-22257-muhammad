@@ -10,3 +10,10 @@ export function validate<T>(schema: ZodType<T>, input: unknown): T {
   }
   return result.data;
 }
+
+// zod's .max() counts characters, but Mongoose's maxlength counts UTF-16 units, where an
+// emoji counts as 2. Checking the same way Mongoose does means a value that passes here
+// can't fail later in the model and turn into a 500.
+export function fitsMaxLength(max: number): (value: string) => boolean {
+  return (value) => value.length <= max;
+}

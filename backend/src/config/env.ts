@@ -1,3 +1,5 @@
+import jwt, { SignOptions } from 'jsonwebtoken';
+
 function required(name: string): string {
   const value = process.env[name];
   if (!value) {
@@ -17,6 +19,21 @@ if (jwtSecret.length < MIN_JWT_SECRET_LENGTH) {
   throw new Error(`JWT_SECRET must be at least ${MIN_JWT_SECRET_LENGTH} characters long`);
 }
 
+// Fail at startup instead of on the first signup or login. Signing a throwaway token tells
+// us whether jsonwebtoken accepts the value. A bare number like "3600" is rejected too:
+// jsonwebtoken reads a numeric string as milliseconds, so the token would last 3.6 seconds.
+export function checkJwtExpiresIn(value: string): string {
+  if (/^\d+$/.test(value.trim())) {
+    throw new Error(`JWT_EXPIRES_IN needs a unit, for example "${value.trim()}s" or "1h", got "${value}"`);
+  }
+  try {
+    jwt.sign({}, 'expiry-check', { expiresIn: value as SignOptions['expiresIn'] });
+  } catch {
+    throw new Error(`JWT_EXPIRES_IN is not a valid duration (try "1d" or "12h"), got "${value}"`);
+  }
+  return value;
+}
+
 export const env = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
   port,
@@ -24,5 +41,5 @@ export const env = {
   mongodbUri: required('MONGODB_URI'),
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   jwtSecret,
-  jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1d',
+  jwtExpiresIn: checkJwtExpiresIn(process.env.JWT_EXPIRES_IN ?? '1d'),
 };
