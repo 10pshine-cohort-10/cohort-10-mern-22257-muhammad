@@ -3,7 +3,7 @@ Cohort 10 — MERN (NodeJS+ReactJS) assignment for Muhammad Hassan Khan
 
 A notes app where each user can sign up, log in and keep their own private notes with a rich text editor. The backend is Node + Express + TypeScript with MongoDB, the frontend is React + TypeScript.
 
-This is still being built, so for now only the backend skeleton is here.
+This is still being built. So far the backend has the project setup and user accounts (signup, login, logout).
 
 ## Requirements
 
@@ -21,6 +21,12 @@ npm run dev
 
 On Windows PowerShell use `Copy-Item .env.example .env` instead of `cp`.
 
+Then set `JWT_SECRET` in `.env`. The server won't start without it. Any random string of 32+ characters works, for example:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
 The API starts on http://localhost:5000. Check it with http://localhost:5000/api/health, which should return `{"status":"ok","database":"connected"}`.
 
 ### Environment variables
@@ -32,6 +38,22 @@ The API starts on http://localhost:5000. Check it with http://localhost:5000/api
 | `LOG_LEVEL` | `info` | Pino log level |
 | `MONGODB_URI` | `mongodb://127.0.0.1:27017/notes_app` | MongoDB connection string. The database is created on first write |
 | `CORS_ORIGIN` | `http://localhost:5173` | Where the frontend runs |
+| `JWT_SECRET` | (random, 32+ chars) | Used to sign login tokens. Required |
+| `JWT_EXPIRES_IN` | `1d` | How long a login token lasts |
+
+### API
+
+All routes are under `/api`. Routes marked with auth need an `Authorization: Bearer <token>` header, using the token returned by signup or login.
+
+| Method | Path | Auth | What it does |
+|---|---|---|---|
+| GET | `/health` | no | Health check |
+| POST | `/auth/signup` | no | Body `{ name, email, password }`. Returns `{ user, token }` |
+| POST | `/auth/login` | no | Body `{ email, password }`. Returns `{ user, token }` |
+| POST | `/auth/logout` | yes | Returns 204. The client throws its token away |
+| GET | `/auth/me` | yes | Returns `{ user }` for the logged-in user |
+
+Errors always look like `{ "error": { "message": "...", "status": 400 } }`.
 
 ### Scripts
 
