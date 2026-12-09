@@ -3,7 +3,7 @@ Cohort 10 — MERN (NodeJS+ReactJS) assignment for Muhammad Hassan Khan
 
 A notes app where each user can sign up, log in and keep their own private notes with a rich text editor. The backend is Node + Express + TypeScript with MongoDB, the frontend is React + TypeScript.
 
-This is still being built. So far the backend has user accounts (signup, login, logout) and the notes API.
+This is still being built. So far the backend has user accounts (signup, login, logout) and the notes API, and the frontend has the signup and login pages.
 
 ## Requirements
 
@@ -70,3 +70,22 @@ Errors always look like `{ "error": { "message": "...", "status": 400 } }`.
 - `npm run build` - compile TypeScript to `dist/`
 - `npm start` - run the compiled build
 - `npm test` - run the Mocha tests (they don't need MongoDB running)
+
+## Running the frontend
+
+Start the backend first, then in a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. The dev server forwards every `/api` request to the backend, so the browser only ever talks to one address. If the backend isn't on http://localhost:5000, copy `.env.example` to `.env` and set `API_PROXY_TARGET`.
+
+### Scripts
+
+- `npm run dev` - start the Vite dev server
+- `npm run build` - type-check and build to `dist/`
+- `npm run preview` - serve the built files
+- `npm test` - run the Jest tests
