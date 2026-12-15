@@ -1,0 +1,119 @@
+import { expect } from 'chai';
+import sinon from 'sinon';
+import { noteRepository } from '../../src/repositories/note.repository';
+import { notesService } from '../../src/services/notes.service';
+import { Note } from '../../src/types';
+import { AppError } from '../../src/utils/AppError';
+
+const userId = '6650f0c2a1b2c3d4e5f60718';
+const noteId = '6650f0c2a1b2c3d4e5f60799';
+const note: Note = {
+  id: noteId,
+  title: 'Shopping',
+  content: '<p>milk</p>',
+  createdAt: new Date('2026-12-01T10:00:00Z'),
+  updatedAt: new Date('2026-12-01T10:00:00Z'),
+};
+
+function expectNotFound(err: unknown): void {
+  expect(err).to.be.instanceOf(AppError);
+  expect((err as AppError).status).to.equal(404);
+  expect((err as AppError).message).to.equal('Note not found');
+}
+
+describe('notesService', () => {
+  afterEach(() => {
+    sinon.restore();
+  });
+
+  describe('create', () => {
+    it('sanitises the content before saving it', () => {
+      const create = sinon.stub(noteRepository, 'create').resolves(note);
+
+      return notesService
+        .create(userId, { title: 'Shopping', content: '<p>milk</p><script>alert(1)</script>' })
+        .then((saved) => {
+          expect(create.firstCall.args).to.deep.equal([userId, { title: 'Shopping', content: '<p>milk</p>' }]);
+          expect(saved).to.deep.equal(note);
+        });
+    });
+
+    it('wraps an unexpected error with context', () => {
+      const dbError = new Error('connection lost');
+      sinon.stub(noteRepository, 'create').rejects(dbError);
+
+      return notesService.create(userId, { title: 'Shopping', content: '' }).then(
+        () => expect.fail('create should have thrown'),
+        (err: unknown) => {
+          expect((err as Error).message).to.equal('Could not create the note');
+          expect((err as Error).cause).to.equal(dbError);
+        },
+      );
+    });
+  });
+
+  describe('list', () => {
+    it("returns the user's notes", () => {
+      const findAll = sinon.stub(noteRepository, 'findAllByUser').resolves([note]);
+
+      return notesService.list(userId).then((notes) => {
+        expect(findAll.calledWith(userId)).to.equal(true);
+        expect(notes).to.deep.equal([note]);
+      });
+    });
+  });
+
+  describe('get', () => {
+    it('returns the note when the user owns it', () => {
+      const findOwned = sinon.stub(noteRepository, 'findOwned').resolves(note);
+
+      return notesService.get(userId, noteId).then((found) => {
+        expect(findOwned.calledWith(noteId, userId)).to.equal(true);
+        expect(found).to.deep.equal(note);
+      });
+    });
+
+    it('returns 404 when the note is missing or belongs to another user', () => {
+      sinon.stub(noteRepository, 'findOwned').resolves(null);
+
+      return notesService.get(userId, noteId).then(() => expect.fail('get should have thrown'), expectNotFound);
+    });
+  });
+
+  describe('update', () => {
+    it('sanitises the content and returns the updated note', () => {
+      const updateOwned = sinon.stub(noteRepository, 'updateOwned').resolves(note);
+
+      return notesService
+        .update(userId, noteId, { title: 'Shopping', content: '<p onclick="x()">milk</p>' })
+        .then((updated) => {
+          expect(updateOwned.firstCall.args).to.deep.equal([noteId, userId, { title: 'Shopping', content: '<p>milk</p>' }]);
+          expect(updated).to.deep.equal(note);
+        });
+    });
+
+    it('returns 404 when the note belongs to another user', () => {
+      sinon.stub(noteRepository, 'updateOwned').resolves(null);
+
+      return notesService
+        .update(userId, noteId, { title: 'Shopping', content: '' })
+        .then(() => expect.fail('update should have thrown'), expectNotFound);
+    });
+  });
+
+  describe('remove', () => {
+    it('deletes the note when the user owns it', () => {
+      const deleteOwned = sinon.stub(noteRepository, 'deleteOwned').resolves(true);
+
+      return notesService.remove(userId, noteId).then(() => {
+        expect(deleteOwned.calledWith(noteId, userId)).to.equal(true);
+      });
+    });
+
+    it('returns 404 when nothing was deleted', () => {
+      sinon.stub(noteRepository, 'deleteOwned').resolves(false);
+
+      return notesService.remove(userId, noteId).then(() => expect.fail('remove should have thrown'), expectNotFound);
+    });
+  });
+});

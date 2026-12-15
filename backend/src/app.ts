@@ -4,6 +4,7 @@ import { env } from './config/env';
 import { errorHandler, notFound } from './middleware/errorHandler';
 import authRoutes from './routes/auth.routes';
 import healthRoutes from './routes/health.routes';
+import notesRoutes from './routes/notes.routes';
 import { httpLogger } from './utils/logger';
 
 export function createApp(): Express {
@@ -16,6 +17,7 @@ export function createApp(): Express {
 
   app.use('/api/health', healthRoutes);
   app.use('/api/auth', authRoutes);
+  app.use('/api/notes', notesRoutes);
 
   app.use(notFound);
   app.use(errorHandler);
