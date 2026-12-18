@@ -1,6 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react';
+﻿import { fireEvent, screen } from '@testing-library/react';
 import { authApi } from '../api/auth';
 import { ApiError } from '../api/client';
+import { notesApi } from '../api/notes';
 import { renderApp, testAuthResult } from './helpers/renderApp';
 
 function fillAndSubmit(): void {
@@ -18,11 +19,12 @@ describe('Signup page', () => {
 
   it('creates the account and shows the dashboard', () => {
     const signup = jest.spyOn(authApi, 'signup').mockResolvedValue(testAuthResult);
+    jest.spyOn(notesApi, 'list').mockResolvedValue([]);
     renderApp('/signup');
 
     fillAndSubmit();
 
-    return screen.findByText('Signed in as Sara Ahmed').then(() => {
+    return screen.findByRole('heading', { name: 'Your notes' }).then(() => {
       expect(signup).toHaveBeenCalledWith({ name: 'Sara Ahmed', email: 'sara@example.com', password: 'password123' });
       expect(localStorage.getItem('token')).toBe('test-token');
     });
