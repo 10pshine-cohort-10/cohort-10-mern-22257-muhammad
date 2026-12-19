@@ -1,4 +1,4 @@
-﻿import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { authApi } from '../api/auth';
 import { ApiError } from '../api/client';
 import { notesApi } from '../api/notes';

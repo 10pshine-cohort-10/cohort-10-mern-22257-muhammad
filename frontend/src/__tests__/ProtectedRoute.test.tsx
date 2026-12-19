@@ -1,4 +1,4 @@
-﻿import { screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { renderApp, testUser } from './helpers/renderApp';
 
 type FetchMock = jest.Mock<Promise<Response>, [RequestInfo | URL, RequestInit?]>;
