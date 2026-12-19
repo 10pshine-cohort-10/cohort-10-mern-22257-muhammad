@@ -1,4 +1,4 @@
-﻿import { screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { renderApp, testUser } from './helpers/renderApp';
 
 type FetchMock = jest.Mock<Promise<Response>, [RequestInfo | URL, RequestInit?]>;
@@ -34,12 +34,14 @@ describe('ProtectedRoute', () => {
 
   it('shows the page once a saved token is confirmed by the server', () => {
     localStorage.setItem('token', 'saved-token');
-    fetchMock.mockResolvedValue(jsonResponse(200, { user: testUser }));
+    fetchMock.mockImplementation((url) =>
+      Promise.resolve(url === '/api/auth/me' ? jsonResponse(200, { user: testUser }) : jsonResponse(200, { notes: [] })),
+    );
     renderApp('/');
 
     expect(screen.getByText('Loading...')).toBeInTheDocument();
 
-    return screen.findByText('Signed in as Sara Ahmed').then(() => {
+    return screen.findByRole('heading', { name: 'Your notes' }).then(() => {
       const [url, init] = fetchMock.mock.calls[0];
       expect(url).toBe('/api/auth/me');
       expect(init?.headers).toEqual({ Authorization: 'Bearer saved-token' });
