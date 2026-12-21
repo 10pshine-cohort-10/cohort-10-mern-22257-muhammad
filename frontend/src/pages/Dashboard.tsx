@@ -8,7 +8,8 @@ import { Note } from '../types';
 export default function Dashboard() {
   const [notes, setNotes] = useState<Note[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  // A set, because a second note can be deleted while the first request is still running
+  const [deletingIds, setDeletingIds] = useState<ReadonlySet<string>>(new Set());
 
   useEffect(() => {
     let active = true;
@@ -34,7 +35,7 @@ export default function Dashboard() {
       return;
     }
     setError(null);
-    setDeletingId(note.id);
+    setDeletingIds((current) => new Set(current).add(note.id));
     notesApi
       .remove(note.id)
       .then(() => {
@@ -44,7 +45,7 @@ export default function Dashboard() {
         setError(errorMessage(err));
       })
       .finally(() => {
-        setDeletingId(null);
+        setDeletingIds((current) => new Set([...current].filter((id) => id !== note.id)));
       });
   }
 
@@ -77,7 +78,7 @@ export default function Dashboard() {
       {notes && notes.length > 0 && (
         <div className="notes-grid">
           {notes.map((note) => (
-            <NoteCard key={note.id} note={note} deleting={deletingId === note.id} onDelete={handleDelete} />
+            <NoteCard key={note.id} note={note} deleting={deletingIds.has(note.id)} onDelete={handleDelete} />
           ))}
         </div>
       )}

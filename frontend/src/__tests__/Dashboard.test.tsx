@@ -59,6 +59,29 @@ describe('Dashboard', () => {
     });
   });
 
+  it('keeps a pending delete disabled while another one finishes', () => {
+    jest.spyOn(notesApi, 'list').mockResolvedValue([shopping, ideas]);
+    // The first delete never settles, the second one succeeds
+    jest
+      .spyOn(notesApi, 'remove')
+      .mockImplementation((id) => (id === shopping.id ? new Promise<never>(() => undefined) : Promise.resolve()));
+    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    renderLoggedIn('/');
+
+    return screen.findByRole('heading', { name: 'Shopping list' }).then(() => {
+      const [deleteShopping, deleteIdeas] = screen.getAllByRole('button', { name: 'Delete' });
+      fireEvent.click(deleteShopping);
+      fireEvent.click(deleteIdeas);
+      expect(deleteShopping).toBeDisabled();
+
+      return waitFor(() => {
+        expect(screen.queryByRole('heading', { name: 'Ideas' })).not.toBeInTheDocument();
+      }).then(() => {
+        expect(screen.getByRole('button', { name: 'Deleting...' })).toBeDisabled();
+      });
+    });
+  });
+
   it('keeps the note when the user cancels', () => {
     jest.spyOn(notesApi, 'list').mockResolvedValue([shopping]);
     const remove = jest.spyOn(notesApi, 'remove');
