@@ -19,6 +19,14 @@ describe('RichTextEditor', () => {
     expect(textbox.querySelector('strong')).toHaveTextContent('world');
   });
 
+  it('keeps every heading level the server allows', () => {
+    renderEditor('<h1>One</h1><h2>Two</h2><h3>Three</h3>');
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('One');
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Two');
+    expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Three');
+  });
+
   it('has a text button for every toolbar action', () => {
     renderEditor('');
 

@@ -1,7 +1,13 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
+import App from '../App';
+import { authApi } from '../api/auth';
 import { ApiError } from '../api/client';
 import { notesApi } from '../api/notes';
-import { makeNote, renderLoggedIn } from './helpers/renderApp';
+import { AuthProvider } from '../context/AuthContext';
+// App loads this page lazily. Importing it here keeps the first test from timing out on that.
+import '../pages/NoteEditor';
+import { makeNote, renderLoggedIn, testUser } from './helpers/renderApp';
 
 const note = makeNote();
 
@@ -81,6 +87,77 @@ describe('NoteEditor', () => {
         expect(create).not.toHaveBeenCalled();
         return screen.findByRole('heading', { name: 'Your notes' });
       });
+    });
+  });
+
+  describe('moving between notes', () => {
+    // Stands in for the browser's back and forward buttons
+    function GoTo({ path }: { path: string }) {
+      const navigate = useNavigate();
+      return <button onClick={() => navigate(path)}>Go to {path}</button>;
+    }
+
+    function renderWithLinks(start: string, paths: string[]): void {
+      localStorage.setItem('token', 'saved-token');
+      jest.spyOn(authApi, 'getCurrentUser').mockResolvedValue(testUser);
+      render(
+        <MemoryRouter initialEntries={[start]}>
+          <AuthProvider>
+            <App />
+            {paths.map((path) => (
+              <GoTo key={path} path={path} />
+            ))}
+          </AuthProvider>
+        </MemoryRouter>,
+      );
+    }
+
+    it('shows the other note, and a blank form for a new one', () => {
+      const other = makeNote({ id: '665f1c2b8a1e4b00aaaa0002', title: 'Ideas', content: '<p>Write tests</p>' });
+      jest.spyOn(notesApi, 'get').mockImplementation((id) => Promise.resolve(id === note.id ? note : other));
+      renderWithLinks(`/notes/${note.id}`, [`/notes/${other.id}`, '/notes/new']);
+
+      return screen
+        .findByDisplayValue('Shopping list')
+        .then(() => {
+          fireEvent.click(screen.getByRole('button', { name: `Go to /notes/${other.id}` }));
+          return screen.findByDisplayValue('Ideas');
+        })
+        .then(() => {
+          expect(screen.getByRole('textbox', { name: 'Content' })).toHaveTextContent('Write tests');
+          fireEvent.click(screen.getByRole('button', { name: 'Go to /notes/new' }));
+          return screen.findByRole('heading', { name: 'New note' });
+        })
+        .then(() => {
+          expect(screen.getByLabelText('Title')).toHaveValue('');
+          expect(screen.getByRole('textbox', { name: 'Content' })).toHaveTextContent('');
+        });
+    });
+
+    it('does not leave the current page when an abandoned save finishes', () => {
+      let finishSave: () => void = () => undefined;
+      jest.spyOn(notesApi, 'get').mockResolvedValue(note);
+      jest.spyOn(notesApi, 'update').mockReturnValue(
+        new Promise((resolve) => {
+          finishSave = () => resolve(note);
+        }),
+      );
+      renderWithLinks(`/notes/${note.id}`, ['/notes/new']);
+
+      return screen
+        .findByDisplayValue('Shopping list')
+        .then(() => {
+          fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+          fireEvent.click(screen.getByRole('button', { name: 'Go to /notes/new' }));
+          setTitle('Unsaved draft');
+          return act(() => {
+            finishSave();
+            return Promise.resolve();
+          });
+        })
+        .then(() => {
+          expect(screen.getByLabelText('Title')).toHaveValue('Unsaved draft');
+        });
     });
   });
 

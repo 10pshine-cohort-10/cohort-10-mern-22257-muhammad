@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { errorMessage } from '../api/client';
 import { notesApi } from '../api/notes';
@@ -7,9 +7,20 @@ import RichTextEditor from '../components/RichTextEditor';
 // Same limit as the server. The browser's maxLength counts UTF-16 units, like Mongoose does.
 const TITLE_MAX_LENGTH = 150;
 
+interface NoteFormProps {
+  id?: string;
+}
+
+// The key gives every note its own form. Without it, going from one note to another with the
+// browser's back button keeps the old text, which could then be saved under the wrong note.
 export default function NoteEditor() {
   const { id } = useParams();
+  return <NoteForm key={id ?? 'new'} id={id} />;
+}
+
+function NoteForm({ id }: NoteFormProps) {
   const navigate = useNavigate();
+  const mounted = useRef(false);
   const isNew = id === undefined;
 
   const [title, setTitle] = useState('');
@@ -18,6 +29,13 @@ export default function NoteEditor() {
   const [titleError, setTitleError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (id === undefined) {
@@ -56,7 +74,12 @@ export default function NoteEditor() {
     const input = { title: title.trim(), content };
     const request = id === undefined ? notesApi.create(input) : notesApi.update(id, input);
     request
-      .then(() => navigate('/'))
+      .then(() => {
+        // The user may have left while the save was running, so don't pull them off another page
+        if (mounted.current) {
+          navigate('/');
+        }
+      })
       .catch((err: unknown) => {
         setError(errorMessage(err));
         setSaving(false);

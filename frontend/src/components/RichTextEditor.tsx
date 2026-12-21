@@ -33,8 +33,9 @@ export default function RichTextEditor({ initialContent, labelId, onChange }: Ri
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
-        // Only the tags the server keeps (see backend/src/utils/sanitize.ts)
-        heading: { levels: [2] },
+        // The toolbar only makes h2, but the server also keeps h1 and h3. They have to be
+        // listed here, or opening and saving such a note would drop its headings.
+        heading: { levels: [1, 2, 3] },
         link: false,
       }),
     ],
