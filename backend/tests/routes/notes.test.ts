@@ -93,6 +93,98 @@ describe('/api/notes routes', () => {
       });
   });
 
+  it('reads updatedAt from an update as a date, and rejects anything else', () => {
+    const updateOwned = sinon.stub(noteRepository, 'updateOwned').resolves(note);
+    const update = { title: 'Shopping', content: '', updatedAt: '2026-12-01T10:00:00.000Z' };
+
+    return request(app)
+      .put(`/api/notes/${noteId}`)
+      .set('Authorization', bearer(owner))
+      .send(update)
+      .expect(200)
+      .then(() => {
+        expect(updateOwned.firstCall.args[3]).to.deep.equal(new Date(update.updatedAt));
+        return request(app)
+          .put(`/api/notes/${noteId}`)
+          .set('Authorization', bearer(owner))
+          .send({ ...update, updatedAt: { $gt: '' } })
+          .expect(400);
+      });
+  });
+
+  it('returns 400 for a search that is not plain text', () => {
+    const findAll = sinon.stub(noteRepository, 'findAllByUser');
+
+    return request(app)
+      .get('/api/notes?q[$gt]=')
+      .set('Authorization', bearer(owner))
+      .expect(400)
+      .then(() => request(app).get('/api/notes?q=%00').set('Authorization', bearer(owner)).expect(400))
+      .then(() => {
+        expect(findAll.called).to.equal(false);
+      });
+  });
+
+  it('exports the notes as a download instead of reading "export" as an id', () => {
+    const findAll = sinon.stub(noteRepository, 'findAllByUser').resolves([note]);
+
+    return request(app)
+      .get('/api/notes/export')
+      .set('Authorization', bearer(owner))
+      .expect(200)
+      .expect('Content-Disposition', 'attachment; filename="notes.json"')
+      .expect('Content-Type', /json/)
+      .expect((res) => {
+        expect(findAll.calledWith(owner)).to.equal(true);
+        expect(res.body.notes).to.have.length(1);
+        expect(res.body.notes[0]).to.not.have.property('id');
+      });
+  });
+
+  it('imports a file over 1 MB, but keeps the smaller limit for a single note', () => {
+    const createMany = sinon.stub(noteRepository, 'createMany').resolves(10);
+    const bigNote = { title: 'Long', content: 'x'.repeat(150_000) };
+
+    return request(app)
+      .post('/api/notes/import')
+      .set('Authorization', bearer(owner))
+      .send({ notes: Array(10).fill(bigNote) })
+      .expect(201)
+      .expect((res) => {
+        expect(res.body).to.deep.equal({ imported: 10 });
+        expect(createMany.firstCall.args[0]).to.equal(owner);
+      })
+      .then(() =>
+        request(app)
+          .post('/api/notes')
+          .set('Authorization', bearer(owner))
+          .send({ title: 'Long', content: 'x'.repeat(1_100_000) })
+          .expect(413),
+      );
+  });
+
+  it('saves nothing when one imported note is bad', () => {
+    const createMany = sinon.stub(noteRepository, 'createMany');
+
+    return request(app)
+      .post('/api/notes/import')
+      .set('Authorization', bearer(owner))
+      .send({ notes: [{ title: 'Fine' }, { title: '' }] })
+      .expect(400)
+      .expect((res) => {
+        expect(res.body.error.message).to.equal('Note 2: Title is required');
+        expect(createMany.called).to.equal(false);
+      });
+  });
+
+  it('asks for a login before import and export', () => {
+    return request(app)
+      .post('/api/notes/import')
+      .send({ notes: [{ title: 'x' }] })
+      .expect(401)
+      .then(() => request(app).get('/api/notes/export').expect(401));
+  });
+
   it('returns 400 when the title is too long', () => {
     return request(app)
       .post('/api/notes')

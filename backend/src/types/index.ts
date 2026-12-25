@@ -46,6 +46,23 @@ export interface NotesResponse {
   notes: Note[];
 }
 
+export interface NoteFilter {
+  search?: string;
+  updatedSince?: Date;
+  oldestFirst?: boolean;
+}
+
+// No ids, since importing always creates new notes
+export type ExportedNote = Omit<Note, 'id'>;
+
+export interface ExportResponse {
+  notes: ExportedNote[];
+}
+
+export interface ImportResponse {
+  imported: number;
+}
+
 export interface AuthUser {
   id: string;
 }

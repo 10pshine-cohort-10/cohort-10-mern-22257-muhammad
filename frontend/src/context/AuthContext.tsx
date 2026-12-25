@@ -20,7 +20,7 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   // Only wait for /auth/me when there is a saved token to check
-  const [loading, setLoading] = useState(() => tokenStorage.get() !== null);
+  const [loading, setLoading] = useState(() => tokenStorage.load() !== null);
 
   const clearSession = useCallback(() => {
     tokenStorage.clear();

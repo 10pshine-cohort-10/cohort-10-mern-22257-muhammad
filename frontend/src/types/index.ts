@@ -26,6 +26,20 @@ export interface NotesResponse {
   notes: Note[];
 }
 
+export interface NoteResponse {
+  note: Note;
+}
+
+export interface NoteInput {
+  title: string;
+  content: string;
+}
+
+export interface NoteUpdate extends NoteInput {
+  // As it was when the note was loaded, so the server can refuse to overwrite newer changes
+  updatedAt: string;
+}
+
 export interface ErrorResponse {
   error: {
     message: string;

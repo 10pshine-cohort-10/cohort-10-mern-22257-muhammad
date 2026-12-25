@@ -1,7 +1,8 @@
-import { Types, isValidObjectId } from 'mongoose';
+import mongoose, { Types, isValidObjectId } from 'mongoose';
 import { NoteDocument, NoteModel } from '../models/note.model';
-import { Note } from '../types';
+import { Note, NoteFilter } from '../types';
 import { addContext } from '../utils/AppError';
+import { htmlTextPattern, plainTextPattern } from '../utils/searchPattern';
 
 type NoteRecord = NoteDocument & { _id: Types.ObjectId; createdAt: Date; updatedAt: Date };
 
@@ -31,9 +32,30 @@ export const noteRepository = {
     }
   },
 
-  async findAllByUser(userId: string): Promise<Note[]> {
+  // Saves all the notes in one insert. Mongoose validates every one before writing any.
+  async createMany(userId: string, notes: NoteFields[]): Promise<number> {
     try {
-      const records = await NoteModel.find({ userId }).sort({ updatedAt: -1 }).lean<NoteRecord[]>().exec();
+      const created = await NoteModel.insertMany(notes.map((fields) => ({ userId, ...fields })));
+      return created.length;
+    } catch (err) {
+      throw addContext(err, 'Failed to create notes');
+    }
+  },
+
+  async findAllByUser(userId: string, filter: NoteFilter = {}): Promise<Note[]> {
+    const { search, updatedSince, oldestFirst = false } = filter;
+    const direction = oldestFirst ? 1 : -1;
+    try {
+      const records = await NoteModel.find({
+        userId,
+        ...(search && { $or: [{ title: plainTextPattern(search) }, { content: htmlTextPattern(search) }] }),
+        // sanitizeFilter would treat $gte as unsafe input. This date is ours, so it's marked as trusted
+        ...(updatedSince && { updatedAt: mongoose.trusted({ $gte: updatedSince }) }),
+      })
+        // _id settles the order of notes saved in the same millisecond, such as an import
+        .sort({ updatedAt: direction, _id: direction })
+        .lean<NoteRecord[]>()
+        .exec();
       return records.map(toNote);
     } catch (err) {
       throw addContext(err, 'Failed to list notes');
@@ -50,10 +72,12 @@ export const noteRepository = {
     }
   },
 
-  async updateOwned(noteId: string, userId: string, fields: NoteFields): Promise<Note | null> {
+  // With lastSeen, the note is only updated if nobody has changed it since then
+  async updateOwned(noteId: string, userId: string, fields: NoteFields, lastSeen?: Date): Promise<Note | null> {
     if (!isValidObjectId(noteId)) return null;
+    const filter = { _id: noteId, userId, ...(lastSeen && { updatedAt: lastSeen }) };
     try {
-      const record = await NoteModel.findOneAndUpdate({ _id: noteId, userId }, fields, {
+      const record = await NoteModel.findOneAndUpdate(filter, fields, {
         returnDocument: 'after',
         runValidators: true,
       })
