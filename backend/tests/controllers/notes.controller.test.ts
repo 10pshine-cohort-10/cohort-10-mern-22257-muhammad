@@ -2,7 +2,7 @@ import { expect } from 'chai';
 import sinon from 'sinon';
 import { notesController } from '../../src/controllers/notes.controller';
 import { notesService } from '../../src/services/notes.service';
-import { Note, NoteResponse, NotesResponse } from '../../src/types';
+import { ExportResponse, ImportResponse, Note, NoteResponse, NotesResponse } from '../../src/types';
 import { AppError } from '../../src/utils/AppError';
 import {
   FakeNext,
@@ -42,6 +42,41 @@ describe('notesController', () => {
     return notesController.list(asRequest(fakeRequest({ user: { id: userId } })), asResponse(res), asNext(next)).then(() => {
       expect(list.calledWith(userId)).to.equal(true);
       expect(res.json.firstCall.args[0]).to.deep.equal({ notes: [note] });
+    });
+  });
+
+  it('list passes the checked search options to the service', () => {
+    const list = sinon.stub(notesService, 'list').resolves([]);
+    const req = fakeRequest({ user: { id: userId }, query: { q: ' milk ', period: '7d', sort: 'oldest', extra: 'x' } });
+
+    return notesController.list(asRequest(req), asResponse(fakeResponse<NotesResponse>()), asNext(next)).then(() => {
+      expect(list.firstCall.args).to.deep.equal([userId, { q: 'milk', period: '7d', sort: 'oldest' }]);
+    });
+  });
+
+  it('exportAll sends the notes as a file and logs how many', () => {
+    const exported = [{ title: 'Shopping', content: '', createdAt: note.createdAt, updatedAt: note.updatedAt }];
+    sinon.stub(notesService, 'exportAll').resolves(exported);
+    const req = fakeRequest({ user: { id: userId } });
+    const res = fakeResponse<ExportResponse>();
+
+    return notesController.exportAll(asRequest(req), asResponse(res), asNext(next)).then(() => {
+      expect(res.attachment.calledWith('notes.json')).to.equal(true);
+      expect(res.json.firstCall.args[0]).to.deep.equal({ notes: exported });
+      expect(req.log.info.calledWith({ userId, count: 1 }, 'Notes exported')).to.equal(true);
+    });
+  });
+
+  it('importAll responds 201 with the number of notes and logs it', () => {
+    const importAll = sinon.stub(notesService, 'importAll').resolves(1);
+    const req = fakeRequest({ user: { id: userId }, body: { notes: [{ title: 'Shopping' }] } });
+    const res = fakeResponse<ImportResponse>();
+
+    return notesController.importAll(asRequest(req), asResponse(res), asNext(next)).then(() => {
+      expect(importAll.firstCall.args).to.deep.equal([userId, [{ title: 'Shopping', content: '' }]]);
+      expect(res.status.calledWith(201)).to.equal(true);
+      expect(res.json.firstCall.args[0]).to.deep.equal({ imported: 1 });
+      expect(req.log.info.calledWith({ userId, count: 1 }, 'Notes imported')).to.equal(true);
     });
   });
 
