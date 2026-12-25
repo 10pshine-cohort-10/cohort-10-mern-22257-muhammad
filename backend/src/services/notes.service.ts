@@ -1,5 +1,5 @@
 import { noteRepository } from '../repositories/note.repository';
-import { NoteInput } from '../schemas/note.schema';
+import { NoteInput, NoteUpdate } from '../schemas/note.schema';
 import { Note } from '../types';
 import { AppError, addContext } from '../utils/AppError';
 import { sanitizeNoteHtml } from '../utils/sanitize';
@@ -37,11 +37,16 @@ export const notesService = {
     }
   },
 
-  async update(userId: string, noteId: string, input: NoteInput): Promise<Note> {
+  async update(userId: string, noteId: string, input: NoteUpdate): Promise<Note> {
     try {
-      const note = await noteRepository.updateOwned(noteId, userId, cleanFields(input));
-      if (!note) throw new AppError(NOT_FOUND, 404);
-      return note;
+      const note = await noteRepository.updateOwned(noteId, userId, cleanFields(input), input.updatedAt);
+      if (note) return note;
+
+      // Nothing matched: either the note is gone, or it's a newer version than the one being edited
+      if (input.updatedAt && (await noteRepository.findOwned(noteId, userId))) {
+        throw new AppError('This note was changed somewhere else after you opened it. Copy your changes, then open the note again', 409);
+      }
+      throw new AppError(NOT_FOUND, 404);
     } catch (err) {
       throw addContext(err, 'Could not update the note');
     }

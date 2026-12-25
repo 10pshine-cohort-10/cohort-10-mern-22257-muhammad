@@ -25,6 +25,7 @@ function NoteForm({ id }: NoteFormProps) {
 
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [updatedAt, setUpdatedAt] = useState('');
   const [loaded, setLoaded] = useState(isNew);
   const [titleError, setTitleError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -48,6 +49,7 @@ function NoteForm({ id }: NoteFormProps) {
         if (active) {
           setTitle(note.title);
           setContent(note.content);
+          setUpdatedAt(note.updatedAt);
           setLoaded(true);
         }
       })
@@ -72,7 +74,7 @@ function NoteForm({ id }: NoteFormProps) {
     setSaving(true);
 
     const input = { title: title.trim(), content };
-    const request = id === undefined ? notesApi.create(input) : notesApi.update(id, input);
+    const request = id === undefined ? notesApi.create(input) : notesApi.update(id, { ...input, updatedAt });
     request
       .then(() => {
         // The user may have left while the save was running, so don't pull them off another page
@@ -121,7 +123,12 @@ function NoteForm({ id }: NoteFormProps) {
             maxLength={TITLE_MAX_LENGTH}
             aria-invalid={titleError !== null}
             aria-describedby={titleError ? 'title-error' : undefined}
-            onChange={(event) => setTitle(event.target.value)}
+            // Anything typed while saving would be lost when the page closes
+            disabled={saving}
+            onChange={(event) => {
+              setTitle(event.target.value);
+              setTitleError(null);
+            }}
           />
           {titleError && (
             <small id="title-error" className="field-error">
@@ -133,7 +140,12 @@ function NoteForm({ id }: NoteFormProps) {
           <span id="content-label" className="field-label">
             Content
           </span>
-          <RichTextEditor initialContent={content} labelId="content-label" onChange={setContent} />
+          <RichTextEditor
+            initialContent={content}
+            labelId="content-label"
+            disabled={saving}
+            onChange={setContent}
+          />
         </div>
         <div className="form-actions">
           <button className="btn btn-primary" type="submit" disabled={saving}>

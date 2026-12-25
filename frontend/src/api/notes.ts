@@ -1,4 +1,4 @@
-import { Note, NoteInput, NoteResponse, NotesResponse } from '../types';
+import { Note, NoteInput, NoteResponse, NotesResponse, NoteUpdate } from '../types';
 import { apiRequest } from './client';
 
 function notePath(id: string): string {
@@ -18,7 +18,7 @@ export const notesApi = {
     return apiRequest<NoteResponse>('/notes', { method: 'POST', body: input }).then((data) => data.note);
   },
 
-  update(id: string, input: NoteInput): Promise<Note> {
+  update(id: string, input: NoteUpdate): Promise<Note> {
     return apiRequest<NoteResponse>(notePath(id), { method: 'PUT', body: input }).then((data) => data.note);
   },
 

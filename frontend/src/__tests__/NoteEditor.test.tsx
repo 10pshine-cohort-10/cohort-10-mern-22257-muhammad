@@ -51,6 +51,10 @@ describe('NoteEditor', () => {
         expect(create).not.toHaveBeenCalled();
         expect(screen.getByText('Title is required')).toBeInTheDocument();
         expect(screen.getByLabelText('Title')).toHaveAttribute('aria-invalid', 'true');
+
+        setTitle('Ideas');
+        expect(screen.queryByText('Title is required')).not.toBeInTheDocument();
+        expect(screen.getByLabelText('Title')).toHaveAttribute('aria-invalid', 'false');
       });
     });
 
@@ -182,9 +186,43 @@ describe('NoteEditor', () => {
         setTitle('Groceries');
         fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-        expect(update).toHaveBeenCalledWith(note.id, { title: 'Groceries', content: note.content });
+        expect(update).toHaveBeenCalledWith(note.id, {
+          title: 'Groceries',
+          content: note.content,
+          updatedAt: note.updatedAt,
+        });
         return screen.findByRole('heading', { name: 'Your notes' });
       });
+    });
+
+    it('locks the form while saving and keeps the text when the save fails', () => {
+      let failSave: () => void = () => undefined;
+      jest.spyOn(notesApi, 'get').mockResolvedValue(note);
+      jest.spyOn(notesApi, 'update').mockReturnValue(
+        new Promise((_resolve, reject) => {
+          failSave = () => reject(new ApiError('This note was changed somewhere else after you opened it', 409));
+        }),
+      );
+      renderLoggedIn(`/notes/${note.id}`);
+
+      return screen
+        .findByRole('heading', { name: 'Edit note' })
+        .then(() => {
+          setTitle('Groceries');
+          fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+          expect(screen.getByLabelText('Title')).toBeDisabled();
+          expect(screen.getByRole('button', { name: 'Bold' })).toBeDisabled();
+          expect(screen.getByRole('textbox', { name: 'Content' })).toHaveAttribute('contenteditable', 'false');
+          failSave();
+          return screen.findByRole('alert');
+        })
+        .then((alert) => {
+          expect(alert).toHaveTextContent('This note was changed somewhere else');
+          expect(screen.getByLabelText('Title')).toBeEnabled();
+          expect(screen.getByLabelText('Title')).toHaveValue('Groceries');
+          expect(screen.getByRole('textbox', { name: 'Content' })).toHaveAttribute('contenteditable', 'true');
+        });
     });
 
     it('shows the error and a way back when the note cannot be loaded', () => {

@@ -14,15 +14,30 @@ export class ApiError extends Error {
   }
 }
 
+// localStorage is shared by every tab, so this tab also remembers which token it started with.
+// Without that, logging in as someone else in another tab would save this tab's notes to them.
+let tabToken: string | null = null;
+
 export const tokenStorage = {
+  load(): string | null {
+    tabToken = localStorage.getItem(TOKEN_KEY);
+    return tabToken;
+  },
   get(): string | null {
-    return localStorage.getItem(TOKEN_KEY);
+    return tabToken;
   },
   set(token: string): void {
+    tabToken = token;
     localStorage.setItem(TOKEN_KEY, token);
   },
   clear(): void {
-    localStorage.removeItem(TOKEN_KEY);
+    if (!tokenStorage.changedInAnotherTab()) {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+    tabToken = null;
+  },
+  changedInAnotherTab(): boolean {
+    return tabToken !== null && localStorage.getItem(TOKEN_KEY) !== tabToken;
   },
 };
 
@@ -47,6 +62,9 @@ function isErrorResponse(data: unknown): data is ErrorResponse {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (tokenStorage.changedInAnotherTab()) {
+    throw new ApiError('You logged in or out in another tab. Copy anything unsaved, then reload this page', 0);
+  }
   const token = tokenStorage.get();
   const headers: Record<string, string> = {};
   if (options.body !== undefined) {

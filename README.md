@@ -55,7 +55,7 @@ All routes are under `/api`. Routes marked with auth need an `Authorization: Bea
 | GET | `/notes` | yes | Your notes, most recently updated first. Returns `{ notes }` |
 | POST | `/notes` | yes | Body `{ title, content }`. Returns 201 `{ note }` |
 | GET | `/notes/:id` | yes | Returns `{ note }` |
-| PUT | `/notes/:id` | yes | Body `{ title, content }`, replaces the note. Returns `{ note }` |
+| PUT | `/notes/:id` | yes | Body `{ title, content, updatedAt }`, replaces the note. Returns `{ note }`. `updatedAt` is optional: send the value you loaded, and you get a 409 if the note has changed since |
 | DELETE | `/notes/:id` | yes | Returns 204 |
 
 `title` is required (up to 150 characters). `content` is the editor's HTML and can be empty. It's cleaned on the server before saving, so only basic formatting tags are kept (paragraphs, headings, bold, italic, underline, strike, lists, quotes, code, horizontal rules).

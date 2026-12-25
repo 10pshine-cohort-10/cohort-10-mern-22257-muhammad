@@ -27,6 +27,20 @@ describe('RichTextEditor', () => {
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Three');
   });
 
+  it('keeps formatting inside code', () => {
+    const onChange = jest.fn<void, [string]>();
+    renderEditor('<p><code>a <strong>b</strong></code></p><pre><code>c <em>d</em></code></pre><p>end</p>', onChange);
+
+    // Any edit makes the editor report its full HTML
+    fireEvent.click(screen.getByRole('button', { name: 'Quote' }));
+
+    const html = document.createElement('div');
+    html.innerHTML = onChange.mock.calls[0][0];
+    expect(html.querySelector('p code strong, p strong code')).toHaveTextContent('b');
+    expect(html.querySelector('pre > code > em')).toHaveTextContent('d');
+    expect(html.querySelector('pre code code')).toBeNull();
+  });
+
   it('has a text button for every toolbar action', () => {
     renderEditor('');
 

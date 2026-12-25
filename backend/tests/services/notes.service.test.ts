@@ -87,9 +87,37 @@ describe('notesService', () => {
       return notesService
         .update(userId, noteId, { title: 'Shopping', content: '<p onclick="x()">milk</p>' })
         .then((updated) => {
-          expect(updateOwned.firstCall.args).to.deep.equal([noteId, userId, { title: 'Shopping', content: '<p>milk</p>' }]);
+          expect(updateOwned.firstCall.args).to.deep.equal([
+            noteId,
+            userId,
+            { title: 'Shopping', content: '<p>milk</p>' },
+            undefined,
+          ]);
           expect(updated).to.deep.equal(note);
         });
+    });
+
+    it('returns 409 when the note was changed after the client loaded it', () => {
+      const updateOwned = sinon.stub(noteRepository, 'updateOwned').resolves(null);
+      sinon.stub(noteRepository, 'findOwned').resolves(note);
+      const updatedAt = new Date('2026-11-30T10:00:00Z');
+
+      return notesService.update(userId, noteId, { title: 'Shopping', content: '', updatedAt }).then(
+        () => expect.fail('update should have thrown'),
+        (err: unknown) => {
+          expect(updateOwned.firstCall.args[3]).to.equal(updatedAt);
+          expect((err as AppError).status).to.equal(409);
+        },
+      );
+    });
+
+    it('returns 404, not 409, when the note was deleted in the meantime', () => {
+      sinon.stub(noteRepository, 'updateOwned').resolves(null);
+      sinon.stub(noteRepository, 'findOwned').resolves(null);
+
+      return notesService
+        .update(userId, noteId, { title: 'Shopping', content: '', updatedAt: new Date() })
+        .then(() => expect.fail('update should have thrown'), expectNotFound);
     });
 
     it('returns 404 when the note belongs to another user', () => {
