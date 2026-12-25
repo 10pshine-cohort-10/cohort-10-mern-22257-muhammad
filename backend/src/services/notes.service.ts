@@ -1,5 +1,5 @@
 import { noteRepository } from '../repositories/note.repository';
-import { NoteInput, NoteQuery, NoteUpdate } from '../schemas/note.schema';
+import { MAX_CONTENT_LENGTH, NoteInput, NoteQuery, NoteUpdate } from '../schemas/note.schema';
 import { ExportedNote, Note } from '../types';
 import { AppError, addContext } from '../utils/AppError';
 import { sanitizeNoteHtml } from '../utils/sanitize';
@@ -18,7 +18,19 @@ function periodStart(period: NonNullable<NoteQuery['period']>): Date {
 }
 
 function cleanFields(input: NoteInput): NoteInput {
-  return { title: input.title, content: sanitizeNoteHtml(input.content) };
+  const content = sanitizeNoteHtml(input.content);
+  // Sanitising turns & into &amp;, so the text can outgrow the limit after passing the schema.
+  // A note saved that way could never be edited or imported again.
+  if (content.length > MAX_CONTENT_LENGTH) throw new AppError('Note is too long', 400);
+  return { title: input.title, content };
+}
+
+function cleanImportedNote(input: NoteInput, index: number): NoteInput {
+  try {
+    return cleanFields(input);
+  } catch (err) {
+    throw err instanceof AppError ? new AppError(`Note ${index + 1}: ${err.message}`, err.status) : err;
+  }
 }
 
 export const notesService = {
@@ -54,7 +66,7 @@ export const notesService = {
   async importAll(userId: string, inputs: NoteInput[]): Promise<number> {
     try {
       // An export lists the newest note first. Saving in reverse keeps that order on the dashboard
-      return await noteRepository.createMany(userId, inputs.map(cleanFields).reverse());
+      return await noteRepository.createMany(userId, inputs.map(cleanImportedNote).reverse());
     } catch (err) {
       throw addContext(err, 'Could not import notes');
     }
