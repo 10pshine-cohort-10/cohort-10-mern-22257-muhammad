@@ -33,9 +33,28 @@ describe('htmlTextPattern', () => {
     expect(htmlTextPattern('quote').test(html)).to.equal(false);
   });
 
+  it('does not see a space where only the formatting changes', () => {
+    expect(htmlTextPattern('one two').test('<p>one<strong>two</strong></p>')).to.equal(false);
+    expect(htmlTextPattern('one two').test('<p>one<strong> two</strong></p>')).to.equal(true);
+    expect(htmlTextPattern('one two').test('<p><strong>one</strong> <em>two</em></p>')).to.equal(true);
+    expect(htmlTextPattern('one two').test('<p><strong>one</strong></p><p><em>two</em></p>')).to.equal(true);
+  });
+
   it('finds characters that are stored as entities', () => {
     expect(htmlTextPattern('Tom & Jerry').test('<p>Tom &amp; Jerry</p>')).to.equal(true);
     expect(htmlTextPattern('a < b').test('<p>a &lt; b</p>')).to.equal(true);
+    expect(htmlTextPattern('&').test('<p>Tom &amp; Jerry</p>')).to.equal(true);
+  });
+
+  it('does not match the letters of an entity', () => {
+    const html = '<p>Tom &amp; Jerry &lt;3 &gt;</p>';
+
+    ['amp', 'mp;', 'p', ';', 'lt', 'gt', 't;3'].forEach((search) => {
+      expect(htmlTextPattern(search).test(html), search).to.equal(false);
+    });
+    expect(htmlTextPattern('amp').test('<p>R&amp;D amplifier</p>')).to.equal(true);
+    expect(htmlTextPattern('amp').test('<p>typed as &amp;amp;</p>')).to.equal(true);
+    expect(htmlTextPattern('D').test('<p>R&amp;D</p>')).to.equal(true);
   });
 
   it('treats regex characters as plain text', () => {

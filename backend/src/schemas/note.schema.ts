@@ -4,7 +4,7 @@ import { AppError } from '../utils/AppError';
 import { fitsMaxLength, validate } from '../utils/validate';
 
 // Rich text HTML. Well over any real note, and still under the 1 MB body limit
-const MAX_CONTENT_LENGTH = 200_000;
+export const MAX_CONTENT_LENGTH = 200_000;
 const MAX_SEARCH_LENGTH = 100;
 const MAX_IMPORT_NOTES = 1000;
 

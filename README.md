@@ -68,7 +68,9 @@ All routes are under `/api`. Routes marked with auth need an `Authorization: Bea
 - `period` - `today`, `7d` or `30d`, by when the note was last updated. `today` starts at midnight in the server's time zone
 - `sort` - `newest` (default) or `oldest`
 
-Import takes up to 1000 notes and 5 MB at a time. Every note is checked first, and if one is wrong nothing is saved and the error says which one. Imported notes are added as new notes with today's date, so importing the same file twice gives you two copies.
+Import takes up to 1000 notes and 5 MB at a time. Every note is checked first, and if one is wrong nothing is saved and the error says which one. Imported notes are added as new notes with today's date, so importing the same file twice gives you two copies. If an import fails without an answer from the server, check your notes before trying again.
+
+An export has all your notes in one file, so it can be over the import limits. To import it, split the `notes` list into several files that each look like `{ "notes": [...] }`, and import them starting with the last one to keep the order.
 
 You only ever see your own notes. Asking for someone else's note, or an id that doesn't exist, returns 404.
 

@@ -99,6 +99,37 @@ describe('notesService', () => {
     });
   });
 
+  describe('content that grows past the limit when sanitised', () => {
+    // 50,000 characters, but each & is stored as the 5 characters of &amp;
+    const growing = { title: 'Ampersands', content: '&'.repeat(50_000) };
+
+    it('is not saved', () => {
+      const create = sinon.stub(noteRepository, 'create');
+
+      return notesService.create(userId, growing).then(
+        () => expect.fail('create should have thrown'),
+        (err: unknown) => {
+          expect((err as AppError).status).to.equal(400);
+          expect((err as AppError).message).to.equal('Note is too long');
+          expect(create.called).to.equal(false);
+        },
+      );
+    });
+
+    it('is not imported, and the error says which note it was', () => {
+      const createMany = sinon.stub(noteRepository, 'createMany');
+
+      return notesService.importAll(userId, [{ title: 'Fine', content: '' }, growing]).then(
+        () => expect.fail('importAll should have thrown'),
+        (err: unknown) => {
+          expect((err as AppError).status).to.equal(400);
+          expect((err as AppError).message).to.equal('Note 2: Note is too long');
+          expect(createMany.called).to.equal(false);
+        },
+      );
+    });
+  });
+
   describe('importAll', () => {
     it('sanitises each note and saves the last one first, so the order is kept', () => {
       const createMany = sinon.stub(noteRepository, 'createMany').resolves(2);
