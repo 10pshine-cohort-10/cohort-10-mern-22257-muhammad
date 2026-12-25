@@ -56,9 +56,66 @@ describe('notesService', () => {
     it("returns the user's notes", () => {
       const findAll = sinon.stub(noteRepository, 'findAllByUser').resolves([note]);
 
-      return notesService.list(userId).then((notes) => {
-        expect(findAll.calledWith(userId)).to.equal(true);
+      return notesService.list(userId, { q: 'milk', sort: 'oldest' }).then((notes) => {
+        expect(findAll.firstCall.args).to.deep.equal([
+          userId,
+          { search: 'milk', updatedSince: undefined, oldestFirst: true },
+        ]);
         expect(notes).to.deep.equal([note]);
+      });
+    });
+
+    it('turns the period into a start date', () => {
+      // Local time, because "today" starts at the server's midnight
+      const clock = sinon.useFakeTimers({ now: new Date(2026, 11, 25, 15, 30), toFake: ['Date'] });
+      const findAll = sinon.stub(noteRepository, 'findAllByUser').resolves([]);
+
+      return Promise.all([
+        notesService.list(userId, { period: 'today', sort: 'newest' }),
+        notesService.list(userId, { period: '7d', sort: 'newest' }),
+        notesService.list(userId, { period: '30d', sort: 'newest' }),
+      ])
+        .then(() => {
+          expect(findAll.getCalls().map((call) => call.args[1]?.updatedSince)).to.deep.equal([
+            new Date(2026, 11, 25),
+            new Date(2026, 11, 18, 15, 30),
+            new Date(2026, 10, 25, 15, 30),
+          ]);
+        })
+        .finally(() => clock.restore());
+    });
+  });
+
+  describe('exportAll', () => {
+    it('returns every note without its id', () => {
+      const findAll = sinon.stub(noteRepository, 'findAllByUser').resolves([note]);
+
+      return notesService.exportAll(userId).then((notes) => {
+        expect(findAll.firstCall.args).to.deep.equal([userId]);
+        expect(notes).to.deep.equal([
+          { title: 'Shopping', content: '<p>milk</p>', createdAt: note.createdAt, updatedAt: note.updatedAt },
+        ]);
+      });
+    });
+  });
+
+  describe('importAll', () => {
+    it('sanitises each note and saves the last one first, so the order is kept', () => {
+      const createMany = sinon.stub(noteRepository, 'createMany').resolves(2);
+      const inputs = [
+        { title: 'Newest', content: '<p>hi</p><script>alert(1)</script>' },
+        { title: 'Older', content: '' },
+      ];
+
+      return notesService.importAll(userId, inputs).then((count) => {
+        expect(count).to.equal(2);
+        expect(createMany.firstCall.args).to.deep.equal([
+          userId,
+          [
+            { title: 'Older', content: '' },
+            { title: 'Newest', content: '<p>hi</p>' },
+          ],
+        ]);
       });
     });
   });

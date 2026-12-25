@@ -1,10 +1,21 @@
 import { noteRepository } from '../repositories/note.repository';
-import { NoteInput, NoteUpdate } from '../schemas/note.schema';
-import { Note } from '../types';
+import { NoteInput, NoteQuery, NoteUpdate } from '../schemas/note.schema';
+import { ExportedNote, Note } from '../types';
 import { AppError, addContext } from '../utils/AppError';
 import { sanitizeNoteHtml } from '../utils/sanitize';
 
 const NOT_FOUND = 'Note not found';
+
+// "today" starts at midnight in the server's time zone, the others count back from now
+function periodStart(period: NonNullable<NoteQuery['period']>): Date {
+  const start = new Date();
+  if (period === 'today') {
+    start.setHours(0, 0, 0, 0);
+  } else {
+    start.setDate(start.getDate() - (period === '7d' ? 7 : 30));
+  }
+  return start;
+}
 
 function cleanFields(input: NoteInput): NoteInput {
   return { title: input.title, content: sanitizeNoteHtml(input.content) };
@@ -19,11 +30,33 @@ export const notesService = {
     }
   },
 
-  async list(userId: string): Promise<Note[]> {
+  async list(userId: string, query: NoteQuery): Promise<Note[]> {
     try {
-      return await noteRepository.findAllByUser(userId);
+      return await noteRepository.findAllByUser(userId, {
+        search: query.q,
+        updatedSince: query.period && periodStart(query.period),
+        oldestFirst: query.sort === 'oldest',
+      });
     } catch (err) {
       throw addContext(err, 'Could not list notes');
+    }
+  },
+
+  async exportAll(userId: string): Promise<ExportedNote[]> {
+    try {
+      const notes = await noteRepository.findAllByUser(userId);
+      return notes.map(({ id: _id, ...note }) => note);
+    } catch (err) {
+      throw addContext(err, 'Could not export notes');
+    }
+  },
+
+  async importAll(userId: string, inputs: NoteInput[]): Promise<number> {
+    try {
+      // An export lists the newest note first. Saving in reverse keeps that order on the dashboard
+      return await noteRepository.createMany(userId, inputs.map(cleanFields).reverse());
+    } catch (err) {
+      throw addContext(err, 'Could not import notes');
     }
   },
 

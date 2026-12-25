@@ -1,7 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
-import { noteSchema, noteUpdateSchema } from '../schemas/note.schema';
+import { noteQuerySchema, noteSchema, noteUpdateSchema, parseImportFile } from '../schemas/note.schema';
 import { notesService } from '../services/notes.service';
-import { NoteResponse, NotesResponse } from '../types';
+import { ExportResponse, ImportResponse, NoteResponse, NotesResponse } from '../types';
 import { AppError } from '../utils/AppError';
 import { validate } from '../utils/validate';
 
@@ -14,8 +14,30 @@ function currentUserId(req: Request): string {
 export const notesController = {
   async list(req: Request, res: Response<NotesResponse>, next: NextFunction): Promise<void> {
     try {
-      const notes = await notesService.list(currentUserId(req));
+      const notes = await notesService.list(currentUserId(req), validate(noteQuerySchema, req.query));
       res.json({ notes });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async exportAll(req: Request, res: Response<ExportResponse>, next: NextFunction): Promise<void> {
+    try {
+      const userId = currentUserId(req);
+      const notes = await notesService.exportAll(userId);
+      req.log.info({ userId, count: notes.length }, 'Notes exported');
+      res.attachment('notes.json').json({ notes });
+    } catch (err) {
+      next(err);
+    }
+  },
+
+  async importAll(req: Request, res: Response<ImportResponse>, next: NextFunction): Promise<void> {
+    try {
+      const userId = currentUserId(req);
+      const imported = await notesService.importAll(userId, parseImportFile(req.body));
+      req.log.info({ userId, count: imported }, 'Notes imported');
+      res.status(201).json({ imported });
     } catch (err) {
       next(err);
     }
