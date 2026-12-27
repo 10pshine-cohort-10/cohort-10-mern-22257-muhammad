@@ -51,6 +51,8 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
+  // Login and signup start a new session, so an old token must not block them or be sent along
+  withoutToken?: boolean;
 }
 
 function isErrorResponse(data: unknown): data is ErrorResponse {
@@ -62,10 +64,10 @@ function isErrorResponse(data: unknown): data is ErrorResponse {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  if (tokenStorage.changedInAnotherTab()) {
+  if (!options.withoutToken && tokenStorage.changedInAnotherTab()) {
     throw new ApiError('You logged in or out in another tab. Copy anything unsaved, then reload this page', 0);
   }
-  const token = tokenStorage.get();
+  const token = options.withoutToken ? null : tokenStorage.get();
   const headers: Record<string, string> = {};
   if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json';

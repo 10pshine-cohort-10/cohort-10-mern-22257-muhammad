@@ -87,6 +87,35 @@ describe('ProtectedRoute', () => {
       });
   });
 
+  it('still lets the user log in after another tab changed the token', () => {
+    localStorage.setItem('token', 'old-token');
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    renderApp('/');
+
+    return screen
+      .findByRole('heading', { name: 'Log in' })
+      .then(() => {
+        localStorage.setItem('token', 'other-account');
+        fetchMock.mockImplementation((url) =>
+          Promise.resolve(
+            url === '/api/auth/login'
+              ? jsonResponse(200, { user: testUser, token: 'new-token' })
+              : jsonResponse(200, { notes: [] }),
+          ),
+        );
+        fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'sara@example.com' } });
+        fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'password123' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+        return screen.findByText("You don't have any notes yet.");
+      })
+      .then(() => {
+        const [, login, list] = fetchMock.mock.calls;
+        expect(login[1]?.headers).toEqual({ 'Content-Type': 'application/json' });
+        expect(list[1]?.headers).toEqual({ Authorization: 'Bearer new-token' });
+        expect(localStorage.getItem('token')).toBe('new-token');
+      });
+  });
+
   it('keeps the token but shows the login page when the server cannot be reached', () => {
     localStorage.setItem('token', 'saved-token');
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
