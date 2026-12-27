@@ -27,6 +27,15 @@ describe('RichTextEditor', () => {
     expect(screen.getByRole('heading', { level: 3 })).toHaveTextContent('Three');
   });
 
+  it('keeps the first number of a numbered list', () => {
+    const onChange = jest.fn<void, [string]>();
+    renderEditor('<p>Steps</p><ol start="5"><li><p>five</p></li></ol>', onChange);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quote' }));
+
+    expect(onChange.mock.lastCall?.[0]).toContain('<ol start="5">');
+  });
+
   it('keeps formatting inside code', () => {
     const onChange = jest.fn<void, [string]>();
     renderEditor('<p><code>a <strong>b</strong></code></p><pre><code>c <em>d</em></code></pre><p>end</p>', onChange);
