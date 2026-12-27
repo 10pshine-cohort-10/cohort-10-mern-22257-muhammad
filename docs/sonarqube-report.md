@@ -1,6 +1,6 @@
 # SonarQube report
 
-Scanned on 27 December 2026 at commit `ef41867`, with a local SonarQube Community Build 26.12 and the default "Sonar way" quality gate.
+Scanned on 27 December 2026 with a local SonarQube Community Build 26.12 and the default "Sonar way" quality gate.
 
 Quality gate: **passed**
 
@@ -28,7 +28,7 @@ The startup files (`server.ts`, `main.tsx`) and type definitions are left out of
 
 ## Fixed issues
 
-The first scan, at commit `5559ad6`, found four issues. They were fixed in `0dc136a`.
+The first scan found four issues. They were fixed before the second scan, which gave the results above.
 
 | Severity | Rule | File | Fix |
 |---|---|---|---|

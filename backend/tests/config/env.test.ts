@@ -1,5 +1,26 @@
+import { generateKeyPairSync } from 'node:crypto';
 import { expect } from 'chai';
-import { checkJwtExpiresIn } from '../../src/config/env';
+import { checkJwtExpiresIn, checkJwtSecret } from '../../src/config/env';
+
+describe('checkJwtSecret', () => {
+  it('accepts 32 or more characters', () => {
+    expect(checkJwtSecret('x'.repeat(32))).to.equal('x'.repeat(32));
+  });
+
+  it('rejects a short secret', () => {
+    expect(() => checkJwtSecret('x'.repeat(31))).to.throw('JWT_SECRET must be at least 32 characters long');
+  });
+
+  it('rejects a private key without showing it in the error', () => {
+    const { privateKey } = generateKeyPairSync('ec', {
+      namedCurve: 'P-256',
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    });
+
+    expect(() => checkJwtSecret(privateKey)).to.throw(/^JWT_SECRET must be plain random text, not a private key$/);
+  });
+});
 
 describe('checkJwtExpiresIn', () => {
   it('accepts durations with a unit', () => {
