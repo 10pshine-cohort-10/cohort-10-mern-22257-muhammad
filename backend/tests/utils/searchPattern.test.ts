@@ -33,6 +33,14 @@ describe('htmlTextPattern', () => {
     expect(htmlTextPattern('quote').test(html)).to.equal(false);
   });
 
+  it('does not match the first number of a list, which is stored in its tag', () => {
+    const html = '<p>Steps</p><ol start="5"><li><p>mix</p></li></ol>';
+
+    expect(htmlTextPattern('5').test(html)).to.equal(false);
+    expect(htmlTextPattern('start').test(html)).to.equal(false);
+    expect(htmlTextPattern('steps mix').test(html)).to.equal(true);
+  });
+
   it('does not see a space where only the formatting changes', () => {
     expect(htmlTextPattern('one two').test('<p>one<strong>two</strong></p>')).to.equal(false);
     expect(htmlTextPattern('one two').test('<p>one<strong> two</strong></p>')).to.equal(true);

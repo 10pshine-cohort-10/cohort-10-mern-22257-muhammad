@@ -1,5 +1,5 @@
-// Note content is stored as sanitised HTML, so tags never have attributes and any < > & the
-// user typed is saved as an entity
+// Note content is stored as sanitised HTML, so any < > & the user typed is saved as an entity and
+// a tag never has a > inside it. The only attribute is the first number of a list
 const ANY_TAG = '<[^>]*>';
 const INLINE_TAG = '</?(?:strong|em|u|s|code)>';
 // Paragraphs, list items, line breaks and so on, which the reader sees as a gap between words
