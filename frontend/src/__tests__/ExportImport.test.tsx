@@ -86,6 +86,23 @@ describe('ExportImport', () => {
     expect(screen.getByRole('button', { name: 'Import notes' })).toBeEnabled();
   });
 
+  it.each([
+    ['a server error', new ApiError('Something broke', 500)],
+    ['no answer', new ApiError('Something broke', 0, { cause: new TypeError('Failed to fetch') })],
+  ])('warns that some notes may be saved and reloads the list after %s', (_name, err) => {
+    jest.spyOn(notesApi, 'importAll').mockRejectedValue(err);
+    const onImported = jest.fn<void, []>();
+    render(<ExportImport onImported={onImported} />);
+
+    chooseFile(makeFile('{"notes":[{"title":"One"}]}'));
+
+    return screen.findByRole('alert').then((alert) => {
+      expect(alert).toHaveTextContent('Check which notes were added before trying again');
+      expect(onImported).toHaveBeenCalledTimes(1);
+      return waitFor(() => expect(screen.getByRole('button', { name: 'Import notes' })).toBeEnabled());
+    });
+  });
+
   it('shows which note the server rejected, then clears that once an import works', () => {
     jest
       .spyOn(notesApi, 'importAll')

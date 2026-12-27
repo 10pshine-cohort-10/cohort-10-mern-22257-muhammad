@@ -1,5 +1,5 @@
 import { ChangeEvent, useRef, useState } from 'react';
-import { errorMessage } from '../api/client';
+import { ApiError, errorMessage } from '../api/client';
 import { notesApi } from '../api/notes';
 import { downloadJson } from '../utils/downloadJson';
 
@@ -7,7 +7,14 @@ import { downloadJson } from '../utils/downloadJson';
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 
 interface ExportImportProps {
+  // Also called when an import failed but may have saved some of the notes
   onImported: () => void;
+}
+
+// The server checks the whole file before saving, so a rejected file saves nothing. After a server
+// error or a lost answer we can't tell. ApiError has a cause when no readable answer came back.
+function mayHaveSaved(err: unknown): boolean {
+  return err instanceof ApiError && (err.status >= 500 || err.cause !== undefined);
 }
 
 export default function ExportImport({ onImported }: ExportImportProps) {
@@ -63,6 +70,11 @@ export default function ExportImport({ onImported }: ExportImportProps) {
         onImported();
       })
       .catch((err: unknown) => {
+        if (mayHaveSaved(err)) {
+          setError('The import may not have finished. Check which notes were added before trying again');
+          onImported();
+          return;
+        }
         setError(err instanceof SyntaxError ? 'This file is not valid JSON' : errorMessage(err));
       })
       .finally(() => {
