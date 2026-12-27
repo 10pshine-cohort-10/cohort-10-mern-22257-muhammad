@@ -66,7 +66,7 @@ export const notesService = {
   async importAll(userId: string, inputs: NoteInput[]): Promise<number> {
     try {
       // An export lists the newest note first. Saving in reverse keeps that order on the dashboard
-      return await noteRepository.createMany(userId, inputs.map(cleanImportedNote).reverse());
+      return await noteRepository.createMany(userId, inputs.map((input, index) => cleanImportedNote(input, index)).reverse());
     } catch (err) {
       throw addContext(err, 'Could not import notes');
     }

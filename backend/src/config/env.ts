@@ -29,7 +29,7 @@ export function checkJwtExpiresIn(value: string): string {
   }
   let token: string;
   try {
-    token = jwt.sign({}, 'expiry-check', { expiresIn: value as SignOptions['expiresIn'] });
+    token = jwt.sign({}, jwtSecret, { expiresIn: value as SignOptions['expiresIn'] });
   } catch {
     throw new Error(`JWT_EXPIRES_IN is not a valid duration (try "1d" or "12h"), got "${value}"`);
   }

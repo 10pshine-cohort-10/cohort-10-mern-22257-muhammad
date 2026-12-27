@@ -79,7 +79,7 @@ function NoteForm({ id }: NoteFormProps) {
       .then(() => {
         // The user may have left while the save was running, so don't pull them off another page
         if (mounted.current) {
-          navigate('/');
+          void navigate('/');
         }
       })
       .catch((err: unknown) => {

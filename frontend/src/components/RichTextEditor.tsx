@@ -95,7 +95,7 @@ export default function RichTextEditor({ initialContent, labelId, disabled = fal
 
   return (
     <div className="editor">
-      <fieldset className="editor-toolbar" role="toolbar" aria-label="Formatting" disabled={disabled}>
+      <fieldset className="editor-toolbar" aria-label="Formatting" disabled={disabled}>
         <ToolbarButton label="Bold" active={state.bold} onClick={() => editor.chain().focus().toggleBold().run()} />
         <ToolbarButton label="Italic" active={state.italic} onClick={() => editor.chain().focus().toggleItalic().run()} />
         <ToolbarButton
