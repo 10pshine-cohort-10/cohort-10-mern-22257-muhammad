@@ -137,6 +137,8 @@ Run `npm run test:coverage` in `backend` and in `frontend`, then scan from the p
 npx @sonar/scan "-Dsonar.host.url=http://localhost:9000" "-Dsonar.token=<your token>"
 ```
 
+The results of the last scan are in [docs/sonarqube-report.md](docs/sonarqube-report.md).
+
 ## Branches
 
 Each feature has its own branch, named `feature/backend/<name>` or `feature/frontend/<name>`, and goes into `main` through a pull request.
