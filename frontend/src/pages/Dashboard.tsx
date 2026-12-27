@@ -17,7 +17,9 @@ export default function Dashboard() {
   const [notes, setNotes] = useState<Note[] | null>(null);
   // Whether the notes on screen were filtered, to tell "no matches" from "no notes at all"
   const [narrowed, setNarrowed] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // Separate, so that loading the list again doesn't hide a delete that failed
+  const [listError, setListError] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   // A set, because a second note can be deleted while the first request is still running
   const [deletingIds, setDeletingIds] = useState<ReadonlySet<string>>(new Set());
 
@@ -35,14 +37,14 @@ export default function Dashboard() {
               // The request may have started before a delete finished, and still include that note
               setNotes(loaded.filter((note) => !deletedIds.current.has(note.id)));
               setNarrowed(filters.q.trim() !== '' || filters.period !== '');
-              setError(null);
+              setListError(null);
             }
           })
           .catch((err: unknown) => {
             if (active) {
               // Don't leave the previous results under filters they don't match
               setNotes(null);
-              setError(errorMessage(err));
+              setListError(errorMessage(err));
             }
           });
       },
@@ -58,7 +60,7 @@ export default function Dashboard() {
     if (!window.confirm(`Delete "${note.title}"? This can't be undone.`)) {
       return;
     }
-    setError(null);
+    setDeleteError(null);
     setDeletingIds((current) => new Set(current).add(note.id));
     notesApi
       .remove(note.id)
@@ -67,7 +69,7 @@ export default function Dashboard() {
         setNotes((current) => current?.filter((item) => item.id !== note.id) ?? null);
       })
       .catch((err: unknown) => {
-        setError(errorMessage(err));
+        setDeleteError(errorMessage(err));
       })
       .finally(() => {
         setDeletingIds((current) => new Set([...current].filter((id) => id !== note.id)));
@@ -86,13 +88,18 @@ export default function Dashboard() {
       <SearchBar filters={filters} onChange={setFilters} />
       <ExportImport onImported={() => setReloads((count) => count + 1)} />
 
-      {error && (
+      {deleteError && (
         <p className="alert-error" role="alert">
-          {error}
+          {deleteError}
+        </p>
+      )}
+      {listError && (
+        <p className="alert-error" role="alert">
+          {listError}
         </p>
       )}
 
-      {notes === null && !error && <p className="page-message">Loading...</p>}
+      {notes === null && !listError &&<p className="page-message">Loading...</p>}
 
       {notes?.length === 0 && narrowed && (
         <div className="empty-state">

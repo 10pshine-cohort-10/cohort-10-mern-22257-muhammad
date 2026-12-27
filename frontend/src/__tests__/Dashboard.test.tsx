@@ -157,6 +157,28 @@ describe('Dashboard', () => {
       });
   });
 
+  it('keeps showing a failed delete after the list loads again', () => {
+    const list = jest.spyOn(notesApi, 'list').mockResolvedValue([shopping, ideas]);
+    jest.spyOn(notesApi, 'remove').mockRejectedValue(new ApiError('Could not delete the note', 500));
+    jest.spyOn(window, 'confirm').mockReturnValue(true);
+    renderLoggedIn('/');
+
+    return screen
+      .findByRole('heading', { name: 'Shopping list' })
+      .then(() => {
+        fireEvent.click(screen.getAllByRole('button', { name: 'Delete' })[0]);
+        return screen.findByText('Could not delete the note');
+      })
+      .then(() => {
+        list.mockResolvedValue([shopping]);
+        fireEvent.change(screen.getByLabelText('Sort by'), { target: { value: 'oldest' } });
+        return waitFor(() => expect(screen.queryByRole('heading', { name: 'Ideas' })).not.toBeInTheDocument());
+      })
+      .then(() => {
+        expect(screen.getByRole('alert')).toHaveTextContent('Could not delete the note');
+      });
+  });
+
   it('shows imported notes without a page reload', () => {
     const list = jest.spyOn(notesApi, 'list').mockResolvedValue([]);
     jest.spyOn(notesApi, 'importAll').mockResolvedValue(1);
