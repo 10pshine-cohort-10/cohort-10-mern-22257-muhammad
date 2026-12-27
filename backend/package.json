@@ -9,7 +9,8 @@
     "dev": "tsx watch --env-file=.env src/server.ts",
     "build": "tsc",
     "start": "node --env-file=.env dist/server.js",
-    "test": "mocha"
+    "test": "mocha",
+    "test:coverage": "c8 mocha"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -35,6 +36,7 @@
     "@types/sanitize-html": "^2.16.2",
     "@types/sinon": "^22.0.2",
     "@types/supertest": "^7.2.1",
+    "c8": "^12.0.0",
     "chai": "^4.5.0",
     "mocha": "^12.0.3",
     "pino-pretty": "^13.2.0",

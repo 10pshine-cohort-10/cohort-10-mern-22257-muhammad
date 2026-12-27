@@ -3,7 +3,25 @@ Cohort 10 — MERN (NodeJS+ReactJS) assignment for Muhammad Hassan Khan
 
 A notes app where each user can sign up, log in and keep their own private notes with a rich text editor. The backend is Node + Express + TypeScript with MongoDB, the frontend is React + TypeScript.
 
-This is still being built. So far the backend has user accounts (signup, login, logout) and the notes API with search, export and import, and the frontend has signup, login, the notes dashboard (search, filters, export and import), the rich text note editor and the profile page.
+What it does:
+
+- Sign up, log in and log out
+- Create, edit and delete notes, with headings, lists, quotes and basic text formatting
+- Search notes by text, filter them by when they were last updated, and sort them
+- Export all notes to a JSON file and import them again
+
+## Tech choices
+
+| Part | Choice | Why |
+|---|---|---|
+| API | Express, TypeScript | Small and well known. Code is split into routes, controllers, services and repositories |
+| Database | MongoDB with Mongoose | A note is one self-contained document. Mongoose adds schemas and validation |
+| Accounts | bcryptjs, JSON Web Tokens | Passwords are only stored hashed. The token is kept in the browser's local storage |
+| Checking input | zod, sanitize-html | Every request is validated, and note HTML is cleaned before it's saved |
+| Logging | Pino | Logs every request, without passwords, tokens or search text |
+| Frontend | React, Vite, plain CSS | No UI library, the app only needs a few screens |
+| Editor | TipTap | Works well with React and produces plain HTML |
+| Tests | Mocha, Chai and Sinon for the API, Jest and React Testing Library for the frontend | |
 
 ## Requirements
 
@@ -16,15 +34,20 @@ This is still being built. So far the backend has user accounts (signup, login, 
 cd backend
 npm install
 cp .env.example .env
-npm run dev
 ```
 
 On Windows PowerShell use `Copy-Item .env.example .env` instead of `cp`.
 
-Then set `JWT_SECRET` in `.env`. The server won't start without it. Any random string of 32+ characters works, for example:
+Set `JWT_SECRET` in `.env`, the server won't start without it. Any random string of 32+ characters works, for example:
 
 ```bash
 node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
+```
+
+Then start it:
+
+```bash
+npm run dev
 ```
 
 The API starts on http://localhost:5000. Check it with http://localhost:5000/api/health, which should return `{"status":"ok","database":"connected"}`.
@@ -82,6 +105,7 @@ Errors always look like `{ "error": { "message": "...", "status": 400 } }`.
 - `npm run build` - compile TypeScript to `dist/`
 - `npm start` - run the compiled build
 - `npm test` - run the Mocha tests (they don't need MongoDB running)
+- `npm run test:coverage` - same, with a coverage report in `coverage/`
 
 ## Running the frontend
 
@@ -101,3 +125,18 @@ Open http://localhost:5173. The dev server forwards every `/api` request to the 
 - `npm run build` - type-check and build to `dist/`
 - `npm run preview` - serve the built files
 - `npm test` - run the Jest tests
+- `npm run test:coverage` - same, with a coverage report in `coverage/`
+
+## SonarQube
+
+The scan settings are in `sonar-project.properties`. You need a running SonarQube server, for example the free Community Build on http://localhost:9000, and a token from My Account > Security.
+
+Run `npm run test:coverage` in `backend` and in `frontend`, then scan from the project root:
+
+```bash
+npx @sonar/scan "-Dsonar.host.url=http://localhost:9000" "-Dsonar.token=<your token>"
+```
+
+## Branches
+
+Each feature has its own branch, named `feature/backend/<name>` or `feature/frontend/<name>`, and goes into `main` through a pull request.
