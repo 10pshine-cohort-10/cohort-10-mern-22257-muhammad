@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from 'express';
-import { noteSchema } from '../schemas/note.schema';
+import { noteSchema, noteUpdateSchema } from '../schemas/note.schema';
 import { notesService } from '../services/notes.service';
 import { NoteResponse, NotesResponse } from '../types';
 import { AppError } from '../utils/AppError';
@@ -44,7 +44,7 @@ export const notesController = {
   async update(req: Request, res: Response<NoteResponse>, next: NextFunction): Promise<void> {
     try {
       const userId = currentUserId(req);
-      const note = await notesService.update(userId, req.params.id, validate(noteSchema, req.body));
+      const note = await notesService.update(userId, req.params.id, validate(noteUpdateSchema, req.body));
       req.log.info({ userId, noteId: note.id }, 'Note updated');
       res.json({ note });
     } catch (err) {

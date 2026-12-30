@@ -93,6 +93,25 @@ describe('/api/notes routes', () => {
       });
   });
 
+  it('reads updatedAt from an update as a date, and rejects anything else', () => {
+    const updateOwned = sinon.stub(noteRepository, 'updateOwned').resolves(note);
+    const update = { title: 'Shopping', content: '', updatedAt: '2026-12-01T10:00:00.000Z' };
+
+    return request(app)
+      .put(`/api/notes/${noteId}`)
+      .set('Authorization', bearer(owner))
+      .send(update)
+      .expect(200)
+      .then(() => {
+        expect(updateOwned.firstCall.args[3]).to.deep.equal(new Date(update.updatedAt));
+        return request(app)
+          .put(`/api/notes/${noteId}`)
+          .set('Authorization', bearer(owner))
+          .send({ ...update, updatedAt: { $gt: '' } })
+          .expect(400);
+      });
+  });
+
   it('returns 400 when the title is too long', () => {
     return request(app)
       .post('/api/notes')

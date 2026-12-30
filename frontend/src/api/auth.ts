@@ -3,11 +3,11 @@ import { apiRequest } from './client';
 
 export const authApi = {
   signup(input: SignupInput): Promise<AuthResult> {
-    return apiRequest<AuthResult>('/auth/signup', { method: 'POST', body: input });
+    return apiRequest<AuthResult>('/auth/signup', { method: 'POST', body: input, withoutToken: true });
   },
 
   login(input: LoginInput): Promise<AuthResult> {
-    return apiRequest<AuthResult>('/auth/login', { method: 'POST', body: input });
+    return apiRequest<AuthResult>('/auth/login', { method: 'POST', body: input, withoutToken: true });
   },
 
   logout(): Promise<void> {

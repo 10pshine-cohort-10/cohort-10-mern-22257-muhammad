@@ -111,6 +111,16 @@ describe('noteRepository', () => {
     });
   });
 
+  it('updateOwned only matches the version the client last saw, when given', () => {
+    const update = sinon.stub(NoteModel, 'findOneAndUpdate').returns(fakeQuery(null) as unknown as UpdateQuery);
+    const lastSeen = stored.updatedAt;
+
+    return noteRepository.updateOwned(noteId, userId, { title: 'x', content: '' }, lastSeen).then((note) => {
+      expect(update.firstCall.args[0]).to.deep.equal({ _id: noteId, userId, updatedAt: lastSeen });
+      expect(note).to.equal(null);
+    });
+  });
+
   it('updateOwned returns null when the user has no such note', () => {
     sinon.stub(NoteModel, 'findOneAndUpdate').returns(fakeQuery(null) as unknown as UpdateQuery);
 

@@ -18,4 +18,13 @@ export const noteSchema = z.object({
     .default(''),
 });
 
+// The updatedAt the client last saw. Sending it stops a save from overwriting newer changes.
+export const noteUpdateSchema = noteSchema.extend({
+  updatedAt: z.iso
+    .datetime({ error: 'updatedAt must be an ISO date' })
+    .transform((value) => new Date(value))
+    .optional(),
+});
+
 export type NoteInput = z.infer<typeof noteSchema>;
+export type NoteUpdate = z.infer<typeof noteUpdateSchema>;

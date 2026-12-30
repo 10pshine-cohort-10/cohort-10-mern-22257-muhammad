@@ -50,10 +50,12 @@ export const noteRepository = {
     }
   },
 
-  async updateOwned(noteId: string, userId: string, fields: NoteFields): Promise<Note | null> {
+  // With lastSeen, the note is only updated if nobody has changed it since then
+  async updateOwned(noteId: string, userId: string, fields: NoteFields, lastSeen?: Date): Promise<Note | null> {
     if (!isValidObjectId(noteId)) return null;
+    const filter = { _id: noteId, userId, ...(lastSeen && { updatedAt: lastSeen }) };
     try {
-      const record = await NoteModel.findOneAndUpdate({ _id: noteId, userId }, fields, {
+      const record = await NoteModel.findOneAndUpdate(filter, fields, {
         returnDocument: 'after',
         runValidators: true,
       })
