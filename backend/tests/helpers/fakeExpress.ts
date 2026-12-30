@@ -10,6 +10,7 @@ export interface FakeLog {
 export interface FakeRequest {
   body?: unknown;
   params: Record<string, string>;
+  query: Record<string, unknown>;
   user?: AuthUser;
   log: FakeLog;
 }
@@ -18,6 +19,7 @@ export interface FakeResponse<T> {
   status: SinonStub<[number], FakeResponse<T>>;
   json: SinonStub<[T], FakeResponse<T>>;
   end: SinonStub<[], FakeResponse<T>>;
+  attachment: SinonStub<[string], FakeResponse<T>>;
 }
 
 export type FakeNext = SinonStub<[unknown?], void>;
@@ -25,6 +27,7 @@ export type FakeNext = SinonStub<[unknown?], void>;
 export function fakeRequest(fields: Partial<Omit<FakeRequest, 'log'>> = {}): FakeRequest {
   return {
     params: {},
+    query: {},
     ...fields,
     log: { info: sinon.stub<unknown[], void>(), warn: sinon.stub<unknown[], void>() },
   };
@@ -35,10 +38,12 @@ export function fakeResponse<T>(): FakeResponse<T> {
     status: sinon.stub<[number], FakeResponse<T>>(),
     json: sinon.stub<[T], FakeResponse<T>>(),
     end: sinon.stub<[], FakeResponse<T>>(),
+    attachment: sinon.stub<[string], FakeResponse<T>>(),
   };
   res.status.returns(res);
   res.json.returns(res);
   res.end.returns(res);
+  res.attachment.returns(res);
   return res;
 }
 

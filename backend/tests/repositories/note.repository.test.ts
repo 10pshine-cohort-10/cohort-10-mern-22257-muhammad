@@ -74,8 +74,46 @@ describe('noteRepository', () => {
 
     return noteRepository.findAllByUser(userId).then((notes) => {
       expect(find.firstCall.args[0]).to.deep.equal({ userId });
-      expect(query.sort.calledWith({ updatedAt: -1 })).to.equal(true);
+      expect(query.sort.calledWith({ updatedAt: -1, _id: -1 })).to.equal(true);
       expect(notes.map((n) => n.id)).to.deep.equal([noteId]);
+    });
+  });
+
+  it('findAllByUser adds the search, the date and the sort order, still scoped to the user', () => {
+    const query = fakeQuery([stored]);
+    const find = sinon.stub(NoteModel, 'find').returns(query as unknown as FindQuery);
+    const updatedSince = new Date('2026-12-01T00:00:00Z');
+
+    return noteRepository.findAllByUser(userId, { search: 'milk', updatedSince, oldestFirst: true }).then(() => {
+      const filter = find.firstCall.args[0] as unknown as {
+        userId: string;
+        $or: [{ title: RegExp }, { content: RegExp }];
+        updatedAt: { $gte: Date };
+      };
+      expect(filter.userId).to.equal(userId);
+      expect(filter.$or[0].title.test('Milk run')).to.equal(true);
+      expect(filter.$or[1].content.test('<p>milk</p>')).to.equal(true);
+      expect(filter.updatedAt.$gte).to.equal(updatedSince);
+      expect(query.sort.calledWith({ updatedAt: 1, _id: 1 })).to.equal(true);
+    });
+  });
+
+  it('createMany saves every note for the user in one insert', () => {
+    const insertMany = sinon
+      .stub(NoteModel, 'insertMany')
+      .resolves([stored, stored] as unknown as Awaited<ReturnType<typeof NoteModel.insertMany>>);
+    const notes = [
+      { title: 'One', content: '' },
+      { title: 'Two', content: '<p>x</p>' },
+    ];
+
+    return noteRepository.createMany(userId, notes).then((count) => {
+      expect(count).to.equal(2);
+      expect(insertMany.calledOnce).to.equal(true);
+      expect(insertMany.firstCall.args[0]).to.deep.equal([
+        { userId, title: 'One', content: '' },
+        { userId, title: 'Two', content: '<p>x</p>' },
+      ]);
     });
   });
 
