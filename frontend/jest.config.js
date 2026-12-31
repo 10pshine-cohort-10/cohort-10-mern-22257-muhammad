@@ -9,8 +9,9 @@ const config = {
   transform: {
     '^.+\\.tsx?$': ['ts-jest', { tsconfig: { jsx: 'react-jsx', module: 'commonjs', esModuleInterop: true } }],
   },
-  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/main.tsx', '!src/__tests__/**'],
-  coverageReporters: ['text-summary', 'lcov'],
+  collectCoverageFrom: ['src/**/*.{ts,tsx}', '!src/main.tsx', '!src/types/**', '!src/__tests__/**'],
+  // Paths start with "frontend/", so SonarQube doesn't mix them up with the backend's
+  coverageReporters: ['text-summary', ['lcov', { projectRoot: '..' }]],
 };
 
 export default config;
