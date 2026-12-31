@@ -3,7 +3,7 @@ Cohort 10 — MERN (NodeJS+ReactJS) assignment for Muhammad Hassan Khan
 
 A notes app where each user can sign up, log in and keep their own private notes with a rich text editor. The backend is Node + Express + TypeScript with MongoDB, the frontend is React + TypeScript.
 
-This is still being built. So far the backend has user accounts (signup, login, logout) and the notes API with search, export and import, and the frontend has signup, login, the notes dashboard, the rich text note editor and the profile page.
+This is still being built. So far the backend has user accounts (signup, login, logout) and the notes API with search, export and import, and the frontend has signup, login, the notes dashboard (search, filters, export and import), the rich text note editor and the profile page.
 
 ## Requirements
 
@@ -68,7 +68,7 @@ All routes are under `/api`. Routes marked with auth need an `Authorization: Bea
 - `period` - `today`, `7d` or `30d`, by when the note was last updated. `today` starts at midnight in the server's time zone
 - `sort` - `newest` (default) or `oldest`
 
-Import takes up to 1000 notes and 5 MB at a time. Every note is checked first, and if one is wrong nothing is saved and the error says which one. Imported notes are added as new notes with today's date, so importing the same file twice gives you two copies. If an import fails without an answer from the server, check your notes before trying again.
+Import takes up to 1000 notes and 5 MB at a time. Every note is checked first, and if one is wrong nothing is saved and the error says which one. Imported notes are added as new notes with today's date, so importing the same file twice gives you two copies. If an import fails because of the server or the connection, some notes may already be saved, so check your notes before trying again.
 
 An export has all your notes in one file, so it can be over the import limits. To import it, split the `notes` list into several files that each look like `{ "notes": [...] }`, and import them starting with the last one to keep the order.
 
